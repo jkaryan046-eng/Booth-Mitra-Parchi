@@ -84,6 +84,10 @@ class PrintingTests(unittest.TestCase):
         colors = image.getcolors(image.width * image.height)
         self.assertIn((204, 48, 48), [color for _, color in colors])
         self.assertIn((48, 48, 204), [color for _, color in colors])
+        dense = SampleDocument(replace(settings, page_type="A5", slips_per_page=24))
+        dense_preview = dense.render_page(0, single=True)
+        self.assertIn((204, 48, 48), [color for _, color in dense_preview.getcolors(
+            dense_preview.width * dense_preview.height)])
         plain = SampleDocument(replace(settings, plain_slip=True)).render_page(0, single=True)
         self.assertNotIn((204, 48, 48), [color for _, color in plain.getcolors(plain.width * plain.height)])
 

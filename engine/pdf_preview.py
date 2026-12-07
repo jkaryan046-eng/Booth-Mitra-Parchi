@@ -122,36 +122,13 @@ class SampleDocument:
                        outline=border, width=max(1, px(0.22)))
         center = px(x + width / 2)
         inner_width = px(width - 2 * (gap + 1.5))
-        baseline = px(y + gap + 2)
-        bottom = px(y + height - gap - 0.8)
-
-        pictures = [(self.banner, settings.banner_size_pct), (self.logo, settings.logo_size_pct)]
-        pictures = [(picture, percent) for picture, percent in pictures if picture is not None]
-        if pictures:
-            band_height = max(1, px(min(12, height * 0.18)))
-            gutter = px(1.5) if len(pictures) == 2 else 0
-            usable_width = inner_width - gutter
-            requested = [max(1, round(usable_width * percent / 100)) for _, percent in pictures]
-            scale = min(1, usable_width / sum(requested))
-            sized = []
-            for (picture, _), wanted in zip(pictures, requested):
-                copy = picture.copy()
-                copy.thumbnail((max(1, round(wanted * scale)), band_height), Image.Resampling.LANCZOS)
-                if thermal:
-                    alpha = copy.getchannel("A")
-                    copy = ImageOps.grayscale(copy).convert("RGBA")
-                    copy.putalpha(alpha)
-                sized.append(copy)
-            actual_height = max(picture.height for picture in sized)
-            start = center - (sum(picture.width for picture in sized) + gutter) // 2
-            for picture in sized:
-                image.paste(picture, (start, baseline + (actual_height - picture.height) // 2), picture)
-                start += picture.width + gutter
-            baseline += actual_height + px(0.6)
+        available_top = px(y + gap + 1.0)
+        available_bottom = px(y + height - gap - 1.0)
 
         compact = height < 29
-        text_mm = 2.3 if compact else 2.8 if thermal else 3.1
-        title_mm = 2.7 if compact else 3.3 if thermal else 3.8
+        roomy = height >= 50 and not thermal
+        text_mm = 2.15 if compact else 3.4 if roomy else 2.8 if thermal else 3.1
+        title_mm = 2.7 if compact else 4.5 if roomy else 3.3 if thermal else 3.8
         fields = (
             (settings.election_name or "मतदाता सूचना पर्ची", title_mm, True, 2),
             ("काल्पनिक नमूना", text_mm, True, 1),
@@ -160,17 +137,54 @@ class SampleDocument:
             (" ".join(filter(None, (settings.election_date, settings.election_time))), text_mm, False, 2),
             (settings.polling_station, text_mm, False, 2),
         )
+        lines = []
+        leading = 1.2 if compact else 1.45 if roomy else 1.28
         for value, size_mm, bold, max_lines in fields:
             size = max(px(size_mm), 1)
-            line_height = max(px(size_mm * 1.28), size + 1)
+            line_height = max(px(size_mm * leading), size + 1)
             for line in wrap_text(value, size, bold, inner_width, max_lines):
-                baseline += line_height
-                if baseline + max(1, px(size_mm * .24)) > bottom:
-                    raise ValueError("Slip content is too tall. Try fewer slips per page or shorter text.")
-                start = center - line_width(line, size, bold) / 2
-                for text, face in text_runs(line, size, bold):
-                    draw.text((start, baseline), text, font=face, fill="black", anchor="ls")
-                    start += face.getlength(text)
+                lines.append((line, size, bold, line_height))
+
+        descenders = max(1, px(text_mm * 0.24))
+        text_height = sum(line[3] for line in lines) + descenders
+        pictures = [(self.banner, settings.banner_size_pct), (self.logo, settings.logo_size_pct)]
+        pictures = [(picture, percent) for picture, percent in pictures if picture is not None]
+        sized = []
+        gutter = 0
+        artwork_gap = px(0.9) if pictures else 0
+        if pictures:
+            band_height = min(px(min(12, height * 0.18)),
+                              available_bottom - available_top - text_height - artwork_gap)
+            if band_height < max(1, px(1)):
+                raise ValueError("There is no room for the artwork. Try fewer slips per page or shorter text.")
+            gutter = px(1.5) if len(pictures) == 2 else 0
+            usable_width = inner_width - gutter
+            requested = [max(1, round(usable_width * percent / 100)) for _, percent in pictures]
+            scale = min(1, usable_width / sum(requested))
+            for (picture, _), wanted in zip(pictures, requested):
+                copy = picture.copy()
+                copy.thumbnail((max(1, round(wanted * scale)), band_height), Image.Resampling.LANCZOS)
+                if thermal:
+                    alpha = copy.getchannel("A")
+                    copy = ImageOps.grayscale(copy).convert("RGBA")
+                    copy.putalpha(alpha)
+                sized.append(copy)
+        artwork_height = max((picture.height for picture in sized), default=0)
+        content_height = artwork_height + artwork_gap + text_height
+        if content_height > available_bottom - available_top:
+            raise ValueError("Slip content is too tall. Try fewer slips per page or shorter text.")
+        baseline = available_top + (available_bottom - available_top - content_height) // 2
+        start = center - (sum(picture.width for picture in sized) + gutter) // 2
+        for picture in sized:
+            image.paste(picture, (start, baseline + (artwork_height - picture.height) // 2), picture)
+            start += picture.width + gutter
+        baseline += artwork_height + artwork_gap
+        for line, size, bold, line_height in lines:
+            baseline += line_height
+            start = center - line_width(line, size, bold) / 2
+            for text, face in text_runs(line, size, bold):
+                draw.text((start, baseline), text, font=face, fill="black", anchor="ls")
+                start += face.getlength(text)
 
 
 def export_sample_pdf(settings, destination, *, count=None, overwrite=False):
