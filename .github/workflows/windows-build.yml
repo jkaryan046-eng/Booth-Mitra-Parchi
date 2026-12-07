@@ -61,9 +61,19 @@ jobs:
           & $nsis /V3 packaging/booth-mitra.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test portable, install, installed EXE, and uninstall
+        timeout-minutes: 7
         run: |
+          $env:BOOTH_MITRA_SMOKE_LOG = Join-Path $env:RUNNER_TEMP 'booth-smoke.log'
           function Run-Exe($exe, $arguments) {
-            $process = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru
+            Write-Host "Running $exe $arguments"
+            Remove-Item -LiteralPath $env:BOOTH_MITRA_SMOKE_LOG -ErrorAction SilentlyContinue
+            $process = Start-Process -FilePath $exe -ArgumentList $arguments -PassThru
+            if (-not $process.WaitForExit(65000)) {
+              & taskkill /PID $process.Id /T /F
+              if (Test-Path $env:BOOTH_MITRA_SMOKE_LOG) { Get-Content $env:BOOTH_MITRA_SMOKE_LOG }
+              throw "$exe did not exit in 65 seconds"
+            }
+            if (Test-Path $env:BOOTH_MITRA_SMOKE_LOG) { Get-Content $env:BOOTH_MITRA_SMOKE_LOG }
             if ($process.ExitCode -ne 0) { throw "$exe exited with $($process.ExitCode)" }
           }
           $portableSamples = Join-Path $env:RUNNER_TEMP 'booth-portable-samples'

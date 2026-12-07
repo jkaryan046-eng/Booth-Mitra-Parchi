@@ -1,17 +1,19 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
-from engine.statistics import dashboard_statistics
-from engine.excel_import import import_excel
-from engine.database import import_pdf
-from engine.data_export import export_data
-from ui.review import open_review
-from ui.search import open_search
-from ui.designer import open_designer
-
+import os
+import traceback
 
 
 def main(data_dir=None, *, gui_smoke=False):
+    from engine.statistics import dashboard_statistics
+    from engine.excel_import import import_excel
+    from engine.database import import_pdf
+    from engine.data_export import export_data
+    from ui.review import open_review
+    from ui.search import open_search
+    from ui.designer import open_designer
+
     home = Path(data_dir) if data_dir is not None else Path.home() / "BoothMitraParchi"
     home.mkdir(parents=True, exist_ok=True)
     db = home / "voters.db"
@@ -103,7 +105,7 @@ def main(data_dir=None, *, gui_smoke=False):
         root.mainloop()
 
 
-if __name__ == "__main__":
+def cli():
     import argparse
     from tempfile import TemporaryDirectory
 
@@ -128,3 +130,19 @@ if __name__ == "__main__":
             main(directory, gui_smoke=True)
     else:
         main()
+
+
+if __name__ == "__main__":
+    smoke_log = os.environ.get("BOOTH_MITRA_SMOKE_LOG")
+    if smoke_log:
+        with Path(smoke_log).open("w", encoding="utf-8") as log:
+            log.write("Python entry point started.\n")
+            log.flush()
+            try:
+                cli()
+            except Exception:
+                traceback.print_exc(file=log)
+                raise SystemExit(1) from None
+            log.write("Application exited successfully.\n")
+    else:
+        cli()
