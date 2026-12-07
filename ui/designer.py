@@ -70,4 +70,15 @@ def open_designer(parent):
         except Exception as exc:
             messagebox.showerror("Preview", str(exc), parent=win)
     ttk.Button(panel,text="Full Page Preview",command=page_preview).grid(row=len(fields)+1,column=0,pady=4)
+    def save_pdf():
+        try:
+            from engine.pdf_preview import export_sample_pdf
+            settings = collect()
+            path = filedialog.asksaveasfilename(parent=win,defaultextension=".pdf",filetypes=[("PDF","*.pdf")])
+            if path:
+                export_sample_pdf(settings,path)
+                messagebox.showinfo("PDF","Sample PDF saved",parent=win)
+        except Exception as exc:
+            messagebox.showerror("PDF",str(exc),parent=win)
+    ttk.Button(panel,text="Save Sample PDF",command=save_pdf).grid(row=len(fields)+2,column=0,columnspan=2,pady=8)
     return win
