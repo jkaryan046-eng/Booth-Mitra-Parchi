@@ -1,0 +1,90 @@
+name: Windows portable and setup
+
+on:
+  push:
+    branches:
+      - main
+      - 'development/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+          cache: pip
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-fribidi
+      - name: Stage FriBidi runtime
+        shell: msys2 {0}
+        run: |
+          mkdir -p build/notices/FriBidi
+          cp /ucrt64/bin/libfribidi-0.dll .
+          cp /ucrt64/share/licenses/fribidi/COPYING build/notices/FriBidi/
+          pacman -Q mingw-w64-ucrt-x86_64-fribidi > build/notices/FriBidi/version.txt
+          printf '%s\n' 'Source package: https://packages.msys2.org/base/mingw-w64-fribidi' >> build/notices/FriBidi/version.txt
+      - name: Install Python dependencies
+        run: |
+          python -m venv .venv
+          .venv/Scripts/python -m pip install -r requirements.txt 'pyinstaller>=6.12,<7'
+          .venv/Scripts/python -m pip check
+      - name: Test A4, thermal PDF, and application startup
+        run: |
+          .venv/Scripts/python -m compileall -q app.py engine ui tests
+          .venv/Scripts/python -m unittest discover -s tests -v
+          .venv/Scripts/python app.py --gui-smoke
+      - name: Build portable EXE
+        run: |
+          .venv/Scripts/python packaging/collect_notices.py build/notices
+          Copy-Item assets/fonts/OFL.txt build/notices/Noto-OFL.txt
+          .venv/Scripts/python -m PyInstaller --noconfirm --clean --onefile --windowed `
+            --name Booth-Mitra-Parchi-Portable `
+            --add-data 'assets/fonts:assets/fonts' --add-data 'build/notices:licenses' `
+            --add-binary 'libfribidi-0.dll:.' `
+            --collect-all pypdfium2 --collect-all pypdfium2_raw app.py
+      - name: Build setup EXE
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { throw 'NSIS compiler missing from Windows runner' }
+          & $nsis /V3 packaging/booth-mitra.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test portable, install, installed EXE, and uninstall
+        run: |
+          function Run-Exe($exe, $arguments) {
+            $process = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "$exe exited with $($process.ExitCode)" }
+          }
+          $portableSamples = Join-Path $env:RUNNER_TEMP 'booth-portable-samples'
+          $installedSamples = Join-Path $env:RUNNER_TEMP 'booth-installed-samples'
+          $installDir = Join-Path $env:RUNNER_TEMP 'booth-test-install'
+          Run-Exe 'dist/Booth-Mitra-Parchi-Portable.exe' "--sample-output `"$portableSamples`""
+          Run-Exe 'dist/Booth-Mitra-Parchi-Portable.exe' '--gui-smoke'
+          Run-Exe 'dist/Booth-Mitra-Parchi-Setup.exe' "/S /D=$installDir"
+          Run-Exe (Join-Path $installDir 'Booth-Mitra-Parchi.exe') "--sample-output `"$installedSamples`""
+          .venv/Scripts/python tests/check_built_samples.py "$portableSamples" "$installedSamples"
+          $uninstaller = Join-Path $installDir 'Uninstall.exe'
+          Run-Exe $uninstaller "/S _?=$installDir"
+          if (Test-Path (Join-Path $installDir 'Booth-Mitra-Parchi.exe')) { throw 'Application was not removed' }
+          Copy-Item "$portableSamples/*.pdf" dist/
+          Copy-Item build/notices dist/ -Recurse
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Booth-Mitra-Parchi-Windows-x64
+          path: |
+            dist/Booth-Mitra-Parchi-Portable.exe
+            dist/Booth-Mitra-Parchi-Setup.exe
+            dist/*-sample.pdf
+            dist/notices/
+          if-no-files-found: error

@@ -10,8 +10,14 @@ def extract_pages(path):
             text = page.extract_text() or ''
             engine = 'pdfplumber'
             if not text.strip():
-                import pymupdf
-                with pymupdf.open(path) as doc:
-                    text = doc[index - 1].get_text()
-                engine = 'PyMuPDF'
+                import pypdfium2 as pdfium
+                with pdfium.PdfDocument(path) as doc:
+                    page = doc[index - 1]
+                    text_page = page.get_textpage()
+                    try:
+                        text = text_page.get_text_bounded()
+                    finally:
+                        text_page.close()
+                        page.close()
+                engine = 'PDFium'
             yield {'page': index, 'text': text, 'engine': engine, 'needs_ocr': not bool(text.strip())}

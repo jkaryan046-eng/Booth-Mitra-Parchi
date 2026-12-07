@@ -2,6 +2,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 import json
 import re
+from .print_layout import PAPER_SIZES_MM
 
 @dataclass
 class SlipSettings:
@@ -21,7 +22,7 @@ class SlipSettings:
     plain_slip: bool = False
 
     def validate(self):
-        if self.page_type not in ("A4", "A5", "Letter"):
+        if self.page_type not in PAPER_SIZES_MM:
             raise ValueError("Unsupported page type")
         if not 1 <= self.slips_per_page <= 24:
             raise ValueError("Slips per page must be 1-24")

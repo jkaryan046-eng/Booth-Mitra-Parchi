@@ -1,31 +1,55 @@
 import tkinter as tk
 from tkinter import ttk
-import math
 
-def open_page_preview(parent, settings):
-    settings.validate()
+from engine.pdf_preview import SampleDocument
+from PIL import ImageTk
+
+
+def open_page_preview(parent, settings, count=None, *, single=False):
+    document = SampleDocument(settings, count)
+    title = "Sample Slip Preview" if single else "Print Preview"
+    dpi = 203 if document.layout.thermal else 300
+    image = document.render_page(0, dpi=dpi, single=single)
     win = tk.Toplevel(parent)
-    win.title("Full Page Preview")
-    w,h = {"A4":(210,297),"A5":(148,210),"Letter":(215.9,279.4)}[settings.page_type]
-    scale = min(440/w, 520/h)
-    canvas = tk.Canvas(win,width=w*scale+30,height=h*scale+30,bg="#dddddd")
-    canvas.pack(padx=10,pady=10)
-    canvas.create_rectangle(15,15,15+w*scale,15+h*scale,fill="white")
-    n = settings.slips_per_page
-    cols = 1 if n <= 3 else 2 if n <= 12 else 3
-    rows = math.ceil(n/cols)
-    cw,ch = (w-16)/cols,(h-16)/rows
-    for i in range(n):
-        x = 15+(8+(i%cols)*cw)*scale
-        y = 15+(8+(i//cols)*ch)*scale
-        x2,y2 = x+cw*scale,y+ch*scale
-        canvas.create_rectangle(x+2,y+2,x2-2,y2-2,outline=settings.box_color_hex)
-        canvas.create_text((x+x2)/2,(y+y2)/2,text=f"पर्ची {i+1}",font=("Nirmala UI",9))
-        if settings.crop_marks:
-            canvas.create_line(x-3,y,x+3,y)
-            canvas.create_line(x,y-3,x,y+3)
-    if settings.page_numbers:
-        canvas.create_text(15+w*scale/2,15+(h-3)*scale,text="1")
-    ttk.Label(win,text=f"{settings.page_type} | {n} slips | {cols} x {rows}").pack()
-    ttk.Label(win,text="Layout schematic only").pack(pady=4)
+    win.title(title)
+    win.transient(parent)
+
+    panel = ttk.Frame(win, padding=14)
+    panel.pack(fill="both", expand=True)
+    picture = ttk.Label(panel)
+    picture.pack()
+    controls = ttk.Frame(panel)
+    controls.pack(fill="x", pady=(12, 0))
+    status = ttk.Label(controls, anchor="center")
+    status.pack(side="left", expand=True, fill="x")
+    page = 0
+
+    def show(rendered):
+        rendered.thumbnail((min(560, win.winfo_screenwidth() - 80),
+                            min(640, win.winfo_screenheight() - 190)))
+        picture.image = ImageTk.PhotoImage(rendered, master=win)
+        picture.configure(image=picture.image)
+        if single:
+            status.configure(text=f"{settings.page_type} · Synthetic slip")
+        else:
+            status.configure(text=f"{settings.page_type} · Page {page + 1} of {document.page_count}")
+            back.state(["disabled"] if page == 0 else ["!disabled"])
+            forward.state(["disabled"] if page == document.page_count - 1 else ["!disabled"])
+
+    def move(delta):
+        nonlocal page
+        requested = page + delta
+        if 0 <= requested < document.page_count:
+            rendered = document.render_page(requested, dpi=dpi)
+            page = requested
+            show(rendered)
+
+    if not single:
+        back = ttk.Button(controls, text="Previous", command=lambda: move(-1))
+        back.pack(side="left", before=status)
+        forward = ttk.Button(controls, text="Next", command=lambda: move(1))
+        forward.pack(side="right")
+        win.bind("<Left>", lambda event: move(-1))
+        win.bind("<Right>", lambda event: move(1))
+    show(image)
     return win
