@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from dataclasses import asdict
 from engine.slip_settings import SlipSettings
+from ui.preview import open_preview
 
 def open_designer(parent):
     win = tk.Toplevel(parent)
@@ -54,4 +55,10 @@ def open_designer(parent):
             messagebox.showerror("Designer",str(exc),parent=win)
     ttk.Button(panel,text="Save Design",command=save).grid(row=len(fields),column=0,pady=12)
     ttk.Button(panel,text="Load Design",command=load).grid(row=len(fields),column=1,pady=12)
+    def preview():
+        try:
+            open_preview(win, collect())
+        except Exception as exc:
+            messagebox.showerror("Preview", str(exc), parent=win)
+    ttk.Button(panel,text="Sample Preview",command=preview).grid(row=len(fields)+1,column=1,pady=4)
     return win
