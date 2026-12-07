@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.spec
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+/libfribidi-0.dll
