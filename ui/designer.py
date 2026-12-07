@@ -3,6 +3,7 @@ from tkinter import ttk, filedialog, messagebox
 from dataclasses import asdict
 from engine.slip_settings import SlipSettings
 from ui.preview import open_preview
+from ui.page_preview import open_page_preview
 
 def open_designer(parent):
     win = tk.Toplevel(parent)
@@ -19,6 +20,8 @@ def open_designer(parent):
         fields[key] = var
         if isinstance(value,bool):
             widget = ttk.Checkbutton(panel,variable=var)
+        elif key == "slips_per_page":
+            widget = ttk.Combobox(panel,textvariable=var,values=(4,6,8,10,12,16,20,24))
         elif key == "page_type":
             widget = ttk.Combobox(panel,textvariable=var,values=("A4","A5","Letter"),state="readonly")
         else:
@@ -61,4 +64,10 @@ def open_designer(parent):
         except Exception as exc:
             messagebox.showerror("Preview", str(exc), parent=win)
     ttk.Button(panel,text="Sample Preview",command=preview).grid(row=len(fields)+1,column=1,pady=4)
+    def page_preview():
+        try:
+            open_page_preview(win, collect())
+        except Exception as exc:
+            messagebox.showerror("Preview", str(exc), parent=win)
+    ttk.Button(panel,text="Full Page Preview",command=page_preview).grid(row=len(fields)+1,column=0,pady=4)
     return win
