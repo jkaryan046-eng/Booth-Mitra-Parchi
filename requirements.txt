@@ -2,3 +2,4 @@ pdfplumber
 PyMuPDF
 pandas
 openpyxl
+weasyprint
