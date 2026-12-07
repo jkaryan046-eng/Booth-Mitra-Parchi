@@ -6,6 +6,7 @@ from engine.excel_import import import_excel
 from engine.database import import_pdf
 from engine.data_export import export_data
 from ui.review import open_review
+from ui.search import open_search
 
 home = Path.home() / "BoothMitraParchi"
 home.mkdir(exist_ok=True)
@@ -63,7 +64,7 @@ sidebar.pack(side="left", fill="y")
 main = ttk.Frame(shell)
 main.pack(side="left", fill="both", expand=True)
 ttk.Label(sidebar, text="MODULES", font=("Segoe UI", 12, "bold")).pack(pady=12)
-for label, action in [("Dashboard", refresh), ("Import Excel", lambda: run_import("xlsx")), ("Import PDF", lambda: run_import("pdf")), ("Data Export", run_export), ("Data Verification", review)]:
+for label, action in [("Dashboard", refresh), ("Import Excel", lambda: run_import("xlsx")), ("Import PDF", lambda: run_import("pdf")), ("Data Export", run_export), ("Data Verification", review), ("Voter Search", lambda: open_search(root, db, ward.get().strip()))]:
     ttk.Button(sidebar, text=label, command=action).pack(fill="x", pady=5)
 ttk.Label(main, text="Booth Mitra Parchi", font=("Segoe UI",24,"bold")).pack(pady=16)
 ttk.Label(main, textvariable=summary).pack(pady=12)
