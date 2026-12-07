@@ -42,7 +42,7 @@ def run_import(kind):
         messagebox.showerror("Import", str(exc))
 
 def run_export():
-    path = filedialog.asksaveasfilename(defaultextension='.xlsx', filetypes=[('Excel','*.xlsx'),('CSV','*.csv'),('JSON','*.json')])
+    path = filedialog.asksaveasfilename(defaultextension='.xlsx', filetypes=[('Excel','*.xlsx'),('CSV','*.csv'),('JSON','*.json'),('ZIP','*.zip')])
     if path:
         try:
             count = export_data(db, path, ward.get().strip() or None, part.get().strip() or None, verified_only=verified.get())
