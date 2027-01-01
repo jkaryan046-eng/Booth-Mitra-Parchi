@@ -1,7 +1,8 @@
 import sqlite3
+from .sqlite_utils import sqlite_connection
 
 def dashboard_statistics(db_path):
-    with sqlite3.connect(db_path) as db:
+    with sqlite_connection(db_path) as db:
         db.row_factory = sqlite3.Row
         exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='voter_records'").fetchone()
         if not exists:

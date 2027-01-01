@@ -4,6 +4,7 @@ import io
 import zipfile
 from pathlib import Path
 import pandas as pd
+from .sqlite_utils import sqlite_connection
 
 def export_data(db_path, destination, ward=None, part=None, verified_only=True):
     destination = Path(destination)
@@ -20,7 +21,7 @@ def export_data(db_path, destination, ward=None, part=None, verified_only=True):
     if clauses:
         sql += ' WHERE ' + ' AND '.join(clauses)
     sql += ' ORDER BY ward, part, id'
-    with sqlite3.connect(db_path) as db:
+    with sqlite_connection(db_path) as db:
         db.row_factory = sqlite3.Row
         records = []
         for row in db.execute(sql, params):

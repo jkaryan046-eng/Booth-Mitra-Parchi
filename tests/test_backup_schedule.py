@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from engine.backup_schedule import run_scheduled_backup
+from engine.sqlite_utils import sqlite_connection
 
 
 class BackupScheduleTests(unittest.TestCase):
@@ -12,7 +13,7 @@ class BackupScheduleTests(unittest.TestCase):
             root = Path(tempdir)
             source = root / "voters.db"
             backups = root / "Backups"
-            with sqlite3.connect(source) as db:
+            with sqlite_connection(source) as db:
                 db.execute("CREATE TABLE voter_records (name TEXT)")
 
             first = run_scheduled_backup(source, backups)

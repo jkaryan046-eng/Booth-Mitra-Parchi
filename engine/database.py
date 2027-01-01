@@ -1,10 +1,11 @@
 import sqlite3
 import json
+from .sqlite_utils import sqlite_connection
 from .voter_parser import extract_voters
 
 def import_pdf(pdf_path, db_path, ward, part):
     records = extract_voters(pdf_path)
-    with sqlite3.connect(db_path) as db:
+    with sqlite_connection(db_path) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS voter_records (
             id INTEGER PRIMARY KEY, ward TEXT NOT NULL, part TEXT NOT NULL,
             serial TEXT, epic TEXT, name TEXT, payload TEXT NOT NULL,
@@ -32,7 +33,7 @@ def import_pdf(pdf_path, db_path, ward, part):
     return {'added': added, 'duplicates': duplicates, 'rejected': rejected}
 
 def search(db_path, query, ward, limit=100):
-    with sqlite3.connect(db_path) as db:
+    with sqlite_connection(db_path) as db:
         db.row_factory = sqlite3.Row
         return [dict(r) for r in db.execute(
             "SELECT * FROM voter_records WHERE ward=? AND (name LIKE ? OR epic=?) LIMIT ?",

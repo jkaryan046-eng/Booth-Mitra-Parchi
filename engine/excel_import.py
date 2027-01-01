@@ -1,6 +1,7 @@
 import sqlite3
 import json
 import pandas as pd
+from .sqlite_utils import sqlite_connection
 
 def import_excel(path, db_path, ward, part):
     frame = pd.read_excel(path, dtype=str).fillna('')
@@ -8,7 +9,7 @@ def import_excel(path, db_path, ward, part):
     if not {'serial','epic','name'}.issubset(frame.columns):
         raise ValueError('Required columns: serial, epic, name')
     added = duplicates = rejected = 0
-    with sqlite3.connect(db_path) as db:
+    with sqlite_connection(db_path) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS voter_records (
             id INTEGER PRIMARY KEY, ward TEXT NOT NULL, part TEXT NOT NULL,
             serial TEXT, epic TEXT, name TEXT, payload TEXT NOT NULL,

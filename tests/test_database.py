@@ -7,6 +7,7 @@ from unittest.mock import patch
 from engine.database import import_pdf
 from engine.statistics import dashboard_statistics
 from engine.verification import pending_records, verify_record
+from engine.sqlite_utils import sqlite_connection
 
 
 class DatabaseTests(unittest.TestCase):
@@ -33,7 +34,7 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(stats["pending_review"], 1)
 
     def test_verify_record_updates_payload_and_columns(self):
-        with sqlite3.connect(self.db) as db:
+        with sqlite_connection(self.db) as db:
             db.execute("""CREATE TABLE voter_records (
                 id INTEGER PRIMARY KEY, ward TEXT, part TEXT, serial TEXT,
                 epic TEXT, name TEXT, payload TEXT, review_required INTEGER)""")
@@ -45,7 +46,7 @@ class DatabaseTests(unittest.TestCase):
         pending = pending_records(self.db)
         self.assertEqual(pending, [])
 
-        with sqlite3.connect(self.db) as db:
+        with sqlite_connection(self.db) as db:
             row = db.execute(
                 "SELECT name, epic, serial, review_required FROM voter_records WHERE id=1"
             ).fetchone()

@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from .hindi import safe_field_correction
+from .sqlite_utils import sqlite_connection
 
 EDITABLE = {"name", "relation_name", "house_no", "age", "gender", "epic", "serial", "section", "status"}
 
@@ -11,7 +12,7 @@ def pending_records(db_path, ward=None, part=None, limit=100):
         if value is not None:
             sql += " AND " + field + "=?"
             args.append(str(value))
-    with sqlite3.connect(db_path) as conn:
+    with sqlite_connection(db_path) as conn:
         rows = conn.execute(sql + " ORDER BY id LIMIT ?", args + [max(1, min(int(limit), 1000))]).fetchall()
     return [dict(json.loads(payload), id=i, ward=w, part=p) for i,w,p,payload in rows]
 
@@ -19,7 +20,7 @@ def verify_record(db_path, record_id, corrections=None):
     corrections = corrections or {}
     if set(corrections) - EDITABLE:
         raise ValueError("Unsupported correction field")
-    with sqlite3.connect(db_path) as conn:
+    with sqlite_connection(db_path) as conn:
         row = conn.execute(
             "SELECT serial, epic, name, payload FROM voter_records WHERE id=?",
             (record_id,),

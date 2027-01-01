@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from engine.backup import backup_database, restore_database
+from engine.sqlite_utils import sqlite_connection
 
 
 class BackupTests(unittest.TestCase):
@@ -13,7 +14,7 @@ class BackupTests(unittest.TestCase):
         self.source = self.root / "source.db"
         self.backup = self.root / "backup.db"
         self.live = self.root / "live.db"
-        with sqlite3.connect(self.source) as db:
+        with sqlite_connection(self.source) as db:
             db.execute("CREATE TABLE voter_records (name TEXT)")
             db.execute("INSERT INTO voter_records VALUES ('राम')")
 
@@ -26,7 +27,7 @@ class BackupTests(unittest.TestCase):
 
         restore_database(self.backup, self.live)
 
-        with sqlite3.connect(self.live) as db:
+        with sqlite_connection(self.live) as db:
             row = db.execute("SELECT name FROM voter_records").fetchone()
         self.assertEqual(row, ("राम",))
 
