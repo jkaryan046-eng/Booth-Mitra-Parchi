@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Build and runtime artifacts
+build/
+dist/
+*.spec.user
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Office/PDF outputs
+*.xlsx
+*.csv
+*.zip
+*.pdf
+
+# Local editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from .hindi import safe_field_correction
 
 EDITABLE = {"name", "relation_name", "house_no", "age", "gender", "epic", "serial", "section", "status"}
 
@@ -19,12 +20,29 @@ def verify_record(db_path, record_id, corrections=None):
     if set(corrections) - EDITABLE:
         raise ValueError("Unsupported correction field")
     with sqlite3.connect(db_path) as conn:
-        row = conn.execute("SELECT payload FROM voter_records WHERE id=?", (record_id,)).fetchone()
+        row = conn.execute(
+            "SELECT serial, epic, name, payload FROM voter_records WHERE id=?",
+            (record_id,),
+        ).fetchone()
         if row is None:
             raise ValueError("Record not found")
-        payload = json.loads(row[0])
-        payload.update(corrections)
+        serial, epic, name, raw_payload = row
+        payload = json.loads(raw_payload)
+        for field, value in corrections.items():
+            payload[field] = safe_field_correction(str(value), field)
         if not str(payload.get("name") or "").strip():
             raise ValueError("Name is required")
         payload["review_required"] = False
-        conn.execute("UPDATE voter_records SET payload=?, name=?, epic=?, serial=?, review_required=0 WHERE id=?", (json.dumps(payload, ensure_ascii=False), payload.get("name"), payload.get("epic"), payload.get("serial"), record_id))
+        payload.setdefault("serial", serial)
+        payload.setdefault("epic", epic)
+        payload.setdefault("name", name)
+        conn.execute(
+            "UPDATE voter_records SET payload=?, name=?, epic=?, serial=?, review_required=0 WHERE id=?",
+            (
+                json.dumps(payload, ensure_ascii=False),
+                payload.get("name"),
+                payload.get("epic"),
+                payload.get("serial"),
+                record_id,
+            ),
+        )

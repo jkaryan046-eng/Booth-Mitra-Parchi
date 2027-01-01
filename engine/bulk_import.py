@@ -11,7 +11,7 @@ def import_batch(items, db_path):
             if path.suffix.lower() == '.xlsx':
                 result = import_excel(*args)
             elif path.suffix.lower() == '.pdf':
-                result = {'added': import_pdf(*args)}
+                result = import_pdf(*args)
             else:
                 raise ValueError('Unsupported file type')
             results.append({'file': str(path), 'result': result})

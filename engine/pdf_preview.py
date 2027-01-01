@@ -17,7 +17,12 @@ def export_sample_pdf(settings, destination):
         return f'<img src="{escape(Path(path).resolve().as_uri(), quote=True)}" style="max-width:{pct}%;max-height:12mm">'
     cells = []
     for i in range(n):
-        cells.append(f'<td>{img(settings.banner_path,settings.banner_size_pct)}{img(settings.logo_path,settings.logo_size_pct)}<strong>{escape(settings.election_name or "नमूना पर्ची")}</strong><div>काल्पनिक नाम: नमूना {i+1}</div><div>क्रमांक: {i+1}</div><div>{escape(settings.election_date)} {escape(settings.election_time)}</div><div>{escape(settings.polling_station)}</div></td>')
+        contact_details = (
+            f'<div class="contact"><b>{escape(settings.company_name)}</b><br>'
+            f'{escape(settings.company_email)} | {escape(settings.company_contacts)}<br>'
+            f'{escape(settings.company_address)}</div>'
+        )
+        cells.append(f'<td>{img(settings.banner_path,settings.banner_size_pct)}{img(settings.logo_path,settings.logo_size_pct)}<strong>{escape(settings.election_name or "नमूना पर्ची")}</strong><div>काल्पनिक नाम: नमूना {i+1}</div><div>क्रमांक: {i+1}</div><div>{escape(settings.election_date)} {escape(settings.election_time)}</div><div>{escape(settings.polling_station)}</div>{contact_details}</td>')
     cells += ['<td class="empty"></td>'] * (rows*cols-n)
     body = ''.join('<tr>'+''.join(cells[i:i+cols])+'</tr>' for i in range(0,len(cells),cols))
     footer = '@bottom-center { content: counter(page); }' if settings.page_numbers else ''

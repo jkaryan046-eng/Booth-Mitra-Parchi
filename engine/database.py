@@ -10,9 +10,26 @@ def import_pdf(pdf_path, db_path, ward, part):
             serial TEXT, epic TEXT, name TEXT, payload TEXT NOT NULL,
             review_required INTEGER NOT NULL DEFAULT 1)""")
         db.execute("CREATE INDEX IF NOT EXISTS voter_lookup ON voter_records(ward, part, epic)")
-        db.executemany("INSERT INTO voter_records(ward,part,serial,epic,name,payload) VALUES(?,?,?,?,?,?)",
-            [(str(ward),str(part),r.get('serial'),r.get('epic'),r.get('name'),json.dumps(r,ensure_ascii=False)) for r in records])
-    return len(records)
+        db.execute("BEGIN IMMEDIATE")
+        added = duplicates = rejected = 0
+        for record in records:
+            serial = str(record.get('serial') or '').strip()
+            epic = str(record.get('epic') or '').strip().upper()
+            name = str(record.get('name') or '').strip()
+            if not name or not (serial or epic):
+                rejected += 1
+                continue
+            exists = db.execute("""SELECT 1 FROM voter_records WHERE ward=? AND part=?
+                AND ((? != '' AND serial=?) OR (? != '' AND UPPER(epic)=?)) LIMIT 1""",
+                (str(ward), str(part), serial, serial, epic, epic)).fetchone()
+            if exists:
+                duplicates += 1
+                continue
+            db.execute("INSERT INTO voter_records(ward,part,serial,epic,name,payload) VALUES(?,?,?,?,?,?)",
+                (str(ward), str(part), serial, epic, name,
+                 json.dumps(record, ensure_ascii=False)))
+            added += 1
+    return {'added': added, 'duplicates': duplicates, 'rejected': rejected}
 
 def search(db_path, query, ward, limit=100):
     with sqlite3.connect(db_path) as db:

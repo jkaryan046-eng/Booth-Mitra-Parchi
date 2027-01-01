@@ -11,9 +11,14 @@ def sample_print_layout(settings, destination):
     date = escape(settings.election_date)
     time = escape(settings.election_time)
     venue = escape(settings.polling_station)
+    company = escape(settings.company_name)
+    email = escape(settings.company_email)
+    contacts = escape(settings.company_contacts)
+    address = escape(settings.company_address)
+    contact_details = f"<div><b>{company}</b></div><div>{email}</div><div>{contacts}</div><div>{address}</div>"
     slip = f"""<article><strong>{title}</strong><div>{date} {time}</div>
     <b>मतदाता सूचना पर्ची — नमूना</b><div>नाम: नमूना मतदाता</div>
-    <div>वार्ड: 01 | भाग: 01 | क्रमांक: 001</div><div>{venue}</div></article>"""
+    <div>वार्ड: 01 | भाग: 01 | क्रमांक: 001</div><div>{venue}</div>{contact_details}</article>"""
     html = f"""<!doctype html><html lang="hi"><meta charset="utf-8">
     <title>Booth Mitra Parchi - Sample</title><style>
     @page {{size: {settings.page_type}; margin: 8mm;}}

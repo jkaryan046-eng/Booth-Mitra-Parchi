@@ -1,0 +1,3 @@
+APP_NAME = "Booth Mitra Parchi"
+APP_VERSION = "1.1.0"
+APP_VERSION_LABEL = f"{APP_NAME} v{APP_VERSION}"

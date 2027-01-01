@@ -1,5 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
+import os
+import sys
+import subprocess
 from dataclasses import asdict
 from engine.slip_settings import SlipSettings
 from ui.preview import open_preview
@@ -13,7 +16,7 @@ def open_designer(parent):
     fields = {}
     panel = ttk.Frame(win, padding=16)
     panel.pack(fill="both", expand=True)
-    labels = {"election_name":"चुनाव का नाम","election_date":"मतदान तारीख","election_time":"मतदान समय","polling_station":"मतदान केंद्र","banner_path":"Banner Image","logo_path":"Logo Image","banner_size_pct":"Banner Size (%)","logo_size_pct":"Logo Size (%)","page_type":"Page Size","slips_per_page":"Slips per Page","box_color_hex":"Border Color","crop_marks":"Cut Marks","page_numbers":"Page Numbers","plain_slip":"Plain Slip"}
+    labels = {"election_name":"चुनाव का नाम","election_date":"मतदान तारीख","election_time":"मतदान समय","polling_station":"मतदान केंद्र","company_name":"Company Name","company_email":"Email","company_contacts":"Contact Numbers","company_address":"Address","banner_path":"Banner Image","logo_path":"Logo Image","banner_size_pct":"Banner Size (%)","logo_size_pct":"Logo Size (%)","page_type":"Page Size","slips_per_page":"Slips per Page","box_color_hex":"Border Color","crop_marks":"Cut Marks","page_numbers":"Page Numbers","plain_slip":"Plain Slip"}
     for i,(key,value) in enumerate(defaults.items()):
         ttk.Label(panel,text=labels[key]).grid(row=i,column=0,sticky="w",pady=4)
         var = tk.BooleanVar(value=value) if isinstance(value,bool) else tk.StringVar(value=str(value))
@@ -81,4 +84,22 @@ def open_designer(parent):
         except Exception as exc:
             messagebox.showerror("PDF",str(exc),parent=win)
     ttk.Button(panel,text="Save Sample PDF",command=save_pdf).grid(row=len(fields)+2,column=0,columnspan=2,pady=8)
+    def print_pdf():
+        try:
+            from engine.pdf_preview import export_sample_pdf
+            settings = collect()
+            import tempfile
+            fd, path = tempfile.mkstemp(suffix=".pdf")
+            os.close(fd)
+            export_sample_pdf(settings, path)
+            if sys.platform == "win32":
+                os.startfile(path, "print")
+            elif sys.platform == "darwin":
+                subprocess.run(["open", "-a", "Preview", path], check=False)
+            else:
+                subprocess.run(["xdg-open", path], check=False)
+            messagebox.showinfo("Print", "Print dialog or PDF viewer opened", parent=win)
+        except Exception as exc:
+            messagebox.showerror("Print", str(exc), parent=win)
+    ttk.Button(panel,text="Print Sample",command=print_pdf).grid(row=len(fields)+2,column=2,pady=8)
     return win

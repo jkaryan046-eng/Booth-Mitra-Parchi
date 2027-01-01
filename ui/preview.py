@@ -33,6 +33,9 @@ def open_preview(parent, settings):
     for line in ("नाम: नमूना मतदाता", "पिता / पति: नमूना नाम", "वार्ड: 01   भाग: 01", "सरल क्रमांक: 001", "EPIC: SAMPLE0000"):
         label(line)
     label(settings.polling_station or "मतदान केंद्र का पता")
+    label(settings.company_name)
+    label(settings.company_address)
+    label(f"{settings.company_email} | {settings.company_contacts}", 10)
     ttk.Label(win, text=f"Sample only | {settings.page_type} | {settings.slips_per_page} slips/page").pack(pady=5)
     win.preview_images = images
     return win

@@ -1,9 +1,9 @@
 import re
 import unicodedata
-from .hindi import normalize
+from .hindi import normalize, safe_field_correction
 
-def review_text(raw):
-    corrected = normalize(raw)
+def review_text(raw, field_name="text"):
+    corrected = safe_field_correction(raw, field_name)
     flags = []
     if '\ufffd' in raw:
         flags.append('replacement_character')

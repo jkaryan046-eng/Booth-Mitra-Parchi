@@ -9,6 +9,10 @@ class SlipSettings:
     election_date: str = ""
     election_time: str = ""
     polling_station: str = ""
+    company_name: str = "Rohitaksh Tech & Media"
+    company_email: str = "manishxvz@gmail.com"
+    company_contacts: str = "9589295040, 9584995040"
+    company_address: str = "New Purena, Raipur (C.G.) 492001"
     banner_path: str = ""
     logo_path: str = ""
     banner_size_pct: int = 100
